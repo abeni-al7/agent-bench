@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { computeMetrics, type ResultRow } from "../lib/metrics.ts";
 import { detectKnownErrors, searchDocs } from "../lib/tools.ts";
+import { detect, search } from "../lib/toolCore.ts";
 import { CATEGORIES } from "../lib/rules.ts";
 
 const row = (p: Partial<ResultRow>): ResultRow => ({
@@ -54,4 +55,11 @@ test("dataset is balanced across splits and uses known categories", () => {
   assert.ok(cases.every((c) => (CATEGORIES as readonly string[]).includes(c.expected)));
   const train = cases.filter((c) => c.split === "train").length;
   assert.ok(Math.abs(train - (cases.length - train)) <= 1);
+});
+
+test("browser and Mastra tools share the same logic", async () => {
+  const msg = 'new row violates row-level security policy for table "posts"';
+  const viaMastra = await detectKnownErrors.execute!({ message: msg }, {} as never);
+  assert.deepEqual(viaMastra, detect(msg));
+  assert.deepEqual(await searchDocs.execute!({ query: "pooler ipv6" }, {} as never), search("pooler ipv6"));
 });

@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T18:00:00Z",
+  "title": "Design System: agent-bench",
+  "extensions": {
+    "colorMeta": {
+      "turf": { "role": "primary", "displayName": "Turf Green" },
+      "ink": { "role": "primary", "displayName": "Ink" },
+      "newsprint": { "role": "neutral", "displayName": "Newsprint" },
+      "sheet": { "role": "neutral", "displayName": "Sheet" },
+      "miss-red": { "role": "state", "displayName": "Miss Red" },
+      "silks-navy": { "role": "series", "displayName": "Silks Navy" },
+      "silks-orange": { "role": "series", "displayName": "Silks Orange" },
+      "silks-crimson": { "role": "series", "displayName": "Silks Crimson" }
+    },
+    "shadows": [],
+    "motion": [{ "name": "control", "value": "120ms ease-out", "purpose": "Hover on tabs and buttons." }],
+    "breakpoints": [{ "name": "stack", "value": "1080px" }, { "name": "phone", "value": "720px" }]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main action, like Triage or Try the agent.",
+      "html": "<button class=\"ds-btn\">Try the agent</button>",
+      "css": ".ds-btn { background: #1f4d3a; color: #f6f5ee; border: 1px solid #1f4d3a; border-radius: 3px; padding: 12px 18px; font: 700 14px/1 'Archivo Narrow', 'Arial Narrow', sans-serif; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; transition: background 120ms ease-out; } .ds-btn:hover { background: #163a2b; } .ds-btn:focus-visible { outline: 2px solid #1f4d3a; outline-offset: 2px; }"
+    },
+    {
+      "name": "Entry with running line",
+      "kind": "custom",
+      "refersTo": "test-plate",
+      "description": "A variant: silks, name, reversed test figure, train figure, and the 15|15 running line.",
+      "html": "<article class=\"ds-entry\"><div class=\"ds-top\"><i class=\"ds-silk\"></i><b class=\"ds-name\">#3 flash-lite</b><span class=\"ds-plate\">93.3</span><span class=\"ds-fig\">86.7</span></div><div class=\"ds-line\"><i class=\"ok\"></i><i class=\"miss\"></i><i class=\"ok\"></i><i class=\"ok\"></i><i class=\"ok\"></i><span></span><i class=\"ok\"></i><i class=\"ok\"></i><i class=\"miss\"></i><i class=\"ok\"></i><i class=\"ok\"></i></div><p class=\"ds-note\"><code>realtime-after-rls</code> said rls_permissions, not realtime</p></article>",
+      "css": ".ds-entry { border-top: 2px solid #1b1b1b; padding: 12px 0; background: #f2efe6; color: #1b1b1b; font: 400 15px/1.5 Archivo, sans-serif; } .ds-top { display: flex; align-items: center; gap: 12px; } .ds-silk { width: 22px; height: 22px; background: #24418f; border: 1px solid #1b1b1b; } .ds-name { flex: 1; font: 700 19px/1.1 'Archivo Narrow', sans-serif; } .ds-plate { background: #1b1b1b; color: #f2efe6; padding: 5px 8px; border-radius: 2px; font: 700 19px/1 'Archivo Narrow', sans-serif; } .ds-fig { font: 700 19px/1 'Archivo Narrow', sans-serif; } .ds-line { display: grid; grid-template-columns: repeat(5, 1fr) 10px repeat(5, 1fr); gap: 3px; margin-top: 10px; } .ds-line i { height: 20px; background: #1b1b1b; } .ds-line i.miss { background: #f2efe6; border: 2px solid #b3261e; } .ds-note { margin-top: 8px; font: italic 500 15px/1.4 'Archivo Narrow', sans-serif; } .ds-note code { color: #b3261e; font: 600 12.5px 'JetBrains Mono', monospace; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Title, ticket and key fields.",
+      "html": "<input class=\"ds-input\" placeholder=\"Paste your key\" />",
+      "css": ".ds-input { background: #f8f6f0; color: #1b1b1b; border: 1px solid rgba(27,27,27,.22); border-radius: 3px; padding: 10px 12px; font: 400 15px/1.45 Archivo, sans-serif; } .ds-input:focus { outline: none; border-color: #1f4d3a; box-shadow: 0 0 0 3px rgba(31,77,58,.16); }"
+    },
+    {
+      "name": "Rail",
+      "kind": "nav",
+      "description": "Turf rail with caps tabs; the current tab is a newsprint tab.",
+      "html": "<nav class=\"ds-rail\"><a class=\"on\">Runs</a><a>Try the agent</a></nav>",
+      "css": ".ds-rail { display: flex; gap: 4px; background: #1f4d3a; padding: 8px 12px; } .ds-rail a { color: #cfd8cc; font: 700 13px/1 'Archivo Narrow', sans-serif; letter-spacing: .12em; text-transform: uppercase; padding: 11px 12px; border-radius: 3px; } .ds-rail a:hover { background: #2a6249; color: #fff; } .ds-rail a.on { background: #f2efe6; color: #1f4d3a; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Past-Performance Page",
+    "overview": "Each agent variant is an entry in a racing form. It wears its silks, carries one figure that matters on a reversed plate (held-out test accuracy), shows a running line of every case it ran, and gets short trip notes that explain each bad run, written from the stored trace.",
+    "keyCharacteristics": [
+      "Entries ruled by 2px ink lines; figures in tabular condensed numerals, one size per entry.",
+      "The running line: 15 train cells, then 15 held-out test cells, the same case in the same cell on every run.",
+      "Trip notes in condensed italic, generated from the trace, case ids in red mono.",
+      "Silks colours fixed per variant everywhere."
+    ],
+    "rules": [
+      { "name": "The Held-out Rule", "body": "Only the test figure gets a reversed plate. Train is printed plain beside it.", "section": "colors" },
+      { "name": "The One Red Rule", "body": "Red means the agent was wrong. It never decorates.", "section": "colors" }
+    ],
+    "dos": [
+      "Do keep the five figure columns in the same order on every page.",
+      "Do generate trip notes from stored traces only.",
+      "Do keep train left, test right, and headline test."
+    ],
+    "donts": [
+      "Don't add odds, horses, betting slips or newsprint texture; the world lends type, palette, density and the running line only.",
+      "Don't put small-caps labels above headings.",
+      "Don't use red for anything but a wrong answer or an escalation."
+    ]
+  }
+}

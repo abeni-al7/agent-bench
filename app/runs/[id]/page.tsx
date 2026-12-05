@@ -1,89 +1,87 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import Entry, { FigureHeads } from "@/components/Entry";
 import { getRun } from "@/lib/db";
-import cases from "@/data/cases.json";
+import { loadBoard } from "@/lib/board";
+import { fmtSec, TITLES } from "@/lib/form";
 
 export const dynamic = "force-dynamic";
-
-const titles = new Map(cases.map((c) => [c.id, c.title]));
 
 export default async function RunPage({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
   if (!Number.isInteger(id)) notFound();
-  const data = await getRun(id);
+  const [data, board] = await Promise.all([getRun(id), loadBoard()]);
   if (!data) notFound();
   const { run, results } = data;
+  const index = Math.max(0, board.runs.findIndex((r) => r.id === id));
   const m = run.metrics;
+  const ordered = [...results].sort((a, b) => Number(a.correct) - Number(b.correct) || (a.split === b.split ? a.case_id.localeCompare(b.case_id) : a.split === "test" ? -1 : 1));
 
   return (
-    <>
+    <div className="runpage">
+      <p className="crumb">
+        <Link href="/">← All runs</Link>
+      </p>
       <h1>
         Run #{run.id}: {run.variant_id}
       </h1>
       <p className="lead">
-        {run.model} · tools {run.tools ? "on" : "off"}
+        {run.model} · temperature 0 · tools {run.tools ? "on (detectKnownErrors, searchDocs)" : "off"} · escalation{" "}
+        {m.escalationAccuracy}% · p90 {fmtSec(m.p90LatencyMs)}
         {run.parent_run_id && (
           <>
-            {" "}· improved from <Link href={`/runs/${run.parent_run_id}`}>#{run.parent_run_id}</Link>
+            {" "}
+            · improved from <Link href={`/runs/${run.parent_run_id}`}>#{run.parent_run_id}</Link>
           </>
         )}
       </p>
 
-      <div className="grid2">
-        <div className="panel">
-          <div className="muted">Accuracy (all / train / test)</div>
-          <div className="kpi">
-            {m.accuracy}% <span className="muted" style={{ fontSize: 16 }}>/ {m.trainAccuracy}% / {m.testAccuracy}%</span>
-          </div>
-        </div>
-        <div className="panel">
-          <div className="muted">Escalation · tool calls · tokens · p50 / p90</div>
-          <div className="kpi" style={{ fontSize: 20 }}>
-            {m.escalationAccuracy}% · {m.avgToolCalls} · {m.avgTokens.toLocaleString("en-US")} ·{" "}
-            {(m.p50LatencyMs / 1000).toFixed(1)}s / {(m.p90LatencyMs / 1000).toFixed(1)}s
-          </div>
-        </div>
-      </div>
+      <FigureHeads />
+      <Entry run={run} marks={board.marks.get(run.id) ?? new Map()} best={index === 0 && board.runs[0]?.id === run.id} index={index} link={false} />
 
-      <h2>Cases (mistakes first)</h2>
-      <div className="panel" style={{ overflowX: "auto" }}>
-        <table>
+      <h2>Cases, mistakes first</h2>
+      <div className="tablewrap">
+        <table className="cases">
           <thead>
             <tr>
-              <th>Case</th>
-              <th>Split</th>
-              <th>Expected</th>
-              <th>Predicted</th>
-              <th>Trace</th>
+              <th scope="col">Case</th>
+              <th scope="col">Split</th>
+              <th scope="col">Expected</th>
+              <th scope="col">Said</th>
+              <th scope="col">Trace</th>
             </tr>
           </thead>
           <tbody>
-            {results.map((r) => (
-              <tr key={r.case_id}>
+            {ordered.map((r) => (
+              <tr key={r.case_id} id={r.case_id} className={r.correct ? "" : "missrow"}>
                 <td>
-                  <code>{r.case_id}</code>
-                  <div className="muted" style={{ fontSize: 12 }}>{titles.get(r.case_id)}</div>
+                  <code className="cid">{r.case_id}</code>
+                  <div className="muted small">{TITLES.get(r.case_id)}</div>
                 </td>
-                <td className="muted">{r.split}</td>
-                <td>{r.expected}</td>
-                <td className={r.correct ? "good" : "error"}>
+                <td data-label="Split">
+                  <span className={`tag ${r.split}`}>{r.split}</span>
+                  {!r.correct && <span className="tag misstag">Miss</span>}
+                </td>
+                <td data-label="Expected">{r.expected}</td>
+                <td data-label="Said" className={r.correct ? "" : "miss"}>
                   {r.predicted ?? "error"}
-                  {r.escalate_predicted !== r.escalate_expected && (
-                    <div className="error" style={{ fontSize: 12 }}>escalate: {String(r.escalate_predicted)}</div>
-                  )}
+                  {r.escalate_predicted !== r.escalate_expected && <div className="miss small">escalate: {String(r.escalate_predicted)}</div>}
                 </td>
-                <td style={{ fontSize: 13 }}>
-                  {r.tool_calls.length ? (
-                    r.tool_calls.map((t, i) => (
-                      <div key={i}>
-                        <code>{t.tool}</code>
-                      </div>
-                    ))
-                  ) : (
-                    <span className="muted">no tools</span>
+                <td data-label="Trace" className="trace">
+                  {r.tool_calls.length > 0 && (
+                    <div className="calls">
+                      {r.tool_calls.map((t, i) => (
+                        <code key={i}>{t.tool}</code>
+                      ))}
+                    </div>
                   )}
-                  {r.reason && <div className="muted">{r.reason}</div>}
-                  {r.error && <div className="error">{r.error.slice(0, 160)}</div>}
+                  {r.reason && <p className="reason">{r.reason}</p>}
+                  {r.error && <p className="miss small">{r.error.slice(0, 160)}</p>}
+                  {!r.correct && (
+                    <a className="back small" href={`#line-${run.id}`}>
+                      Back to the running line
+                    </a>
+                  )}
                 </td>
               </tr>
             ))}
@@ -91,8 +89,19 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         </table>
       </div>
 
+      {run.suggestion && (
+        <>
+          <h2>What the analyst learned</h2>
+          <ul className="rules plain">
+            {run.suggestion.failurePatterns.map((p, i) => (
+              <li key={i}>{p}</li>
+            ))}
+          </ul>
+        </>
+      )}
+
       <h2>Instructions</h2>
-      <pre>{run.instructions}</pre>
-    </>
+      <pre className="instructions">{run.instructions}</pre>
+    </div>
   );
 }

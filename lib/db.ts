@@ -71,3 +71,13 @@ export async function getRun(id: number): Promise<{ run: Run; results: StoredRes
   const results = await q`SELECT run_id::int AS run_id, * FROM results WHERE run_id = ${id} ORDER BY correct, split, case_id`;
   return { run: runs[0] as Run, results: results as StoredResult[] };
 }
+
+export type CaseMark = { run_id: number; case_id: string; split: "train" | "test"; correct: boolean; predicted: string | null; expected: string; tool_calls: { tool: string }[] };
+
+/** Per-case outcomes for several runs, for the running lines on the board. */
+export async function listMarks(runIds: number[]): Promise<CaseMark[]> {
+  if (!runIds.length) return [];
+  const rows = await sql()`SELECT run_id::int AS run_id, case_id, split, correct, predicted, expected, tool_calls
+                           FROM results WHERE run_id = ANY(${runIds})`;
+  return rows as CaseMark[];
+}

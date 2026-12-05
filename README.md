@@ -2,9 +2,14 @@
 
 Measure and improve a [Mastra](https://mastra.ai) agent with evals, traces and a held-out split.
 
-Live: https://agent-bench-abeni.vercel.app
+Live: https://agent-bench-abeni.vercel.app (reading the runs needs nothing; trying the agent needs your own free
+Gemini key)
 
-![Runs dashboard](docs/screenshot.png)
+![Runs board](docs/screenshot.png)
+
+Each variant is shown like an entry in a racing form: its held-out test figure on a dark plate, a running line of
+all 30 cases (15 train on the left, 15 held-out test on the right, the same case in the same cell on every run), and
+short notes for each mistake, written from the stored trace. Every cell links to its trace.
 
 The agent triages support tickets for a hosted Postgres platform (Postgres, Auth, Storage, Realtime, Edge
 Functions, PostgREST). For each ticket it returns a category, whether to escalate, and a one-line reason.
@@ -45,6 +50,21 @@ What I learned:
 The dataset is small and written by hand, and Gemini is not fully deterministic, so a few points are noise. I use
 it as a regression check and to compare variants, not as a public benchmark.
 
+## Bring your own key
+
+The live site has no AI key. The stored runs and traces are read-only data. On "Try the agent" you paste your own
+Gemini key, and your browser runs the best variant and calls Google directly. The key and your ticket never go to
+the agent-bench server. The key is kept in `sessionStorage` (or `localStorage` if you tick "Remember on this
+device"), and "Forget key" deletes it.
+
+The bench runs with Mastra in Node. Mastra needs Node modules (`async_hooks`, `child_process`), so it does not run
+in a browser. The try page uses the AI SDK that Mastra is built on, with the same definition: instructions, tools,
+output schema, step limit and temperature all come from `lib/variant.ts` and `lib/toolCore.ts`, which both sides
+import. A unit test checks that the Mastra tools and the browser tools return the same results.
+
+`scripts/check-byok.mjs` checks the key path end to end: it runs a sample in a real browser and fails if any
+request other than one to `generativelanguage.googleapis.com` carries the key.
+
 ## Agent and tools
 
 - `detect-known-errors`: a deterministic rule engine for known Postgres, PostgREST and Supabase errors (RLS
@@ -57,13 +77,13 @@ it as a regression check and to compare variants, not as a public benchmark.
 ## Run it
 
 ```bash
-cp .env.example .env.local            # DATABASE_URL and GEMINI_API_KEY
+cp .env.example .env.local            # DATABASE_URL; GEMINI_API_KEY only for the bench, never deployed
 psql "$DATABASE_URL" -f db/schema.sql
 npm install
 npm test                              # metrics, tools and dataset checks
 npm run bench                         # baseline variants + one suggestion round
 npm run bench -- --improve 3          # suggestion round on a stored run
-npm run dev
+npm run dev                           # paste your key on the try page
 ```
 
 The runner is paced for the Gemini free tier (about 15 requests a minute): one case at a time, about 5 seconds per
@@ -72,5 +92,5 @@ dashboard.
 
 ## Stack
 
-TypeScript, Mastra (`@mastra/core` agents and tools), Gemini through the AI SDK (`@ai-sdk/google`), Zod, Next.js on
-Vercel, Neon Postgres.
+TypeScript, Mastra (`@mastra/core` agents and tools) for the bench, the AI SDK (`ai`, `@ai-sdk/google`) in the
+browser, Gemini, Zod, Next.js on Vercel, Neon Postgres.
