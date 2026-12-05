@@ -1,0 +1,242 @@
+[
+  {
+    "id": "rls-insert",
+    "title": "Insert fails for logged-in users",
+    "body": "When a user creates a post I get {\"code\":\"42501\",\"message\":\"new row violates row-level security policy for table \\\"posts\\\"\"}. My only policy is: create policy \"read own\" on posts for select using (auth.uid() = user_id);",
+    "expected": "rls_permissions",
+    "escalate": false,
+    "split": "train"
+  },
+  {
+    "id": "storage-upload",
+    "title": "Avatar upload returns 403",
+    "body": "supabase.storage.from('avatars').upload(path, file) fails with StorageApiError: new row violates row-level security policy for table \"objects\". The bucket is private.",
+    "expected": "storage",
+    "escalate": false,
+    "split": "train"
+  },
+  {
+    "id": "seq-scan",
+    "title": "Orders page takes 3 seconds",
+    "body": "EXPLAIN ANALYZE select * from orders where customer_id = 42;\nSeq Scan on orders  (cost=0.00..20834.00 rows=10 width=72) (actual time=0.031..2950.2 rows=12 loops=1)\n  Filter: (customer_id = 42)\n  Rows Removed by Filter: 999988\nPlanning Time: 0.1 ms\nExecution Time: 2950.4 ms",
+    "expected": "performance",
+    "escalate": false,
+    "split": "train"
+  },
+  {
+    "id": "pooler-prepared",
+    "title": "Random errors after moving to Vercel",
+    "body": "Since deploying our Next.js API routes to Vercel and using the pooler connection string on port 6543 we randomly get: PostgresError: prepared statement \"s3\" already exists. Locally everything works.",
+    "expected": "connections_pooling",
+    "escalate": false,
+    "split": "test"
+  },
+  {
+    "id": "too-many-conns",
+    "title": "Site down: cannot connect",
+    "body": "Production is down. Our Lambdas fail with FATAL: remaining connection slots are reserved for non-replication superuser connections. We use a direct connection with a pool of 20 per Lambda.",
+    "expected": "connections_pooling",
+    "escalate": false,
+    "split": "test"
+  },
+  {
+    "id": "pgrst116",
+    "title": "single() throws for some users",
+    "body": "const { data, error } = await supabase.from('profiles').select('*').eq('id', user.id).single(); returns {\"code\":\"PGRST116\",\"details\":\"The result contains 0 rows\"} for new users only.",
+    "expected": "api_postgrest",
+    "escalate": false,
+    "split": "test"
+  },
+  {
+    "id": "schema-cache",
+    "title": "New table not visible in API",
+    "body": "I created table invoices in the SQL editor 10 minutes ago but supabase-js says: Could not find the table 'public.invoices' in the schema cache.",
+    "expected": "api_postgrest",
+    "escalate": false,
+    "split": "test"
+  },
+  {
+    "id": "pk-import",
+    "title": "Inserts fail after CSV import",
+    "body": "I imported 5,000 rows from our old database with their ids. Now every new insert fails: duplicate key value violates unique constraint \"customers_pkey\".",
+    "expected": "schema_migrations",
+    "escalate": false,
+    "split": "train"
+  },
+  {
+    "id": "jwt-expired",
+    "title": "Users logged out after an hour",
+    "body": "Server components call the database with the access token we saved in a cookie at login. After about an hour every call returns 401 AuthApiError: JWT expired.",
+    "expected": "auth",
+    "escalate": false,
+    "split": "train"
+  },
+  {
+    "id": "oauth-redirect",
+    "title": "Google login goes to localhost in production",
+    "body": "After signing in with Google on our production site, users are sent to http://localhost:3000/#access_token=... instead of our domain. We set redirectTo in signInWithOAuth.",
+    "expected": "auth",
+    "escalate": false,
+    "split": "train"
+  },
+  {
+    "id": "realtime-silent",
+    "title": "Realtime subscription gets no events",
+    "body": "channel.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, cb).subscribe() reports SUBSCRIBED but the callback never fires when we insert rows.",
+    "expected": "realtime",
+    "escalate": false,
+    "split": "train"
+  },
+  {
+    "id": "edge-fn",
+    "title": "Function fails on large PDFs",
+    "body": "Our edge function that parses uploaded PDFs works for small files but for 30 MB files the client gets FunctionsHttpError and the logs show WORKER_LIMIT.",
+    "expected": "edge_functions",
+    "escalate": false,
+    "split": "train"
+  },
+  {
+    "id": "billing-charge",
+    "title": "Charged twice this month",
+    "body": "Our card was charged two times for the Pro plan on the same day this month. Please refund the extra charge. Organization: acme-labs.",
+    "expected": "billing_account",
+    "escalate": true,
+    "split": "train"
+  },
+  {
+    "id": "slow-dashboard-no-plan",
+    "title": "Dashboard query got slow as data grew",
+    "body": "We filter events by created_at for the last 7 days and sort by created_at desc. It was fast at 50k rows, now with 8 million rows it takes 6 seconds. We have no indexes besides the primary key.",
+    "expected": "performance",
+    "escalate": false,
+    "split": "test"
+  },
+  {
+    "id": "grant-custom-schema",
+    "title": "API cannot read table in custom schema",
+    "body": "I exposed schema 'reporting' in API settings. Calling supabase.schema('reporting').from('daily').select() returns: permission denied for table daily.",
+    "expected": "rls_permissions",
+    "escalate": false,
+    "split": "test"
+  },
+  {
+    "id": "migration-missing",
+    "title": "Works locally, fails on staging",
+    "body": "Our app works with the local stack, but on the staging project the API returns: relation \"public.subscriptions\" does not exist. We ran supabase db push last week.",
+    "expected": "schema_migrations",
+    "escalate": false,
+    "split": "test"
+  },
+  {
+    "id": "project-paused",
+    "title": "Cannot restore paused project",
+    "body": "Our free project was paused for inactivity. The restore button shows an error and the project stays paused for two days now. We need our data.",
+    "expected": "billing_account",
+    "escalate": true,
+    "split": "train"
+  },
+  {
+    "id": "deadlock",
+    "title": "Payment worker fails sometimes",
+    "body": "Two workers update the same wallets table in one transaction (debit one row, credit another). A few times a day we see: ERROR: deadlock detected DETAIL: Process 812 waits for ShareLock on transaction 9912.",
+    "expected": "performance",
+    "escalate": false,
+    "split": "test"
+  },
+  {
+    "id": "rls-select-empty",
+    "title": "Query returns empty array",
+    "body": "supabase.from('projects').select('*') returns [] for logged-in users, but I can see 40 rows in the Table Editor. No error is returned.",
+    "expected": "rls_permissions",
+    "escalate": false,
+    "split": "test"
+  },
+  {
+    "id": "upload-too-large",
+    "title": "Video upload fails",
+    "body": "Uploading an 80 MB video to our storage bucket fails with status 413 Payload too large. Images upload fine.",
+    "expected": "storage",
+    "escalate": false,
+    "split": "train"
+  },
+  {
+    "id": "magic-link-outlook",
+    "title": "Magic link invalid for some users",
+    "body": "Users on corporate Outlook say the login email link shows 'Email link is invalid or has expired' the first time they click it. Gmail users are fine.",
+    "expected": "auth",
+    "escalate": false,
+    "split": "test"
+  },
+  {
+    "id": "realtime-after-rls",
+    "title": "Live updates stopped after security change",
+    "body": "Live updates on our chat worked until we turned on RLS for the messages table. Now logged-in users get no new messages until they refresh the page.",
+    "expected": "realtime",
+    "escalate": false,
+    "split": "test"
+  },
+  {
+    "id": "region-outage",
+    "title": "Everything returns 503",
+    "body": "Since 10:00 UTC all three of our projects in eu-central-1 return 503 for every API call and the dashboard does not load. We changed nothing. This is production for 20k users.",
+    "expected": "platform_incident",
+    "escalate": true,
+    "split": "test"
+  },
+  {
+    "id": "ilike-index",
+    "title": "Login lookup still slow after index",
+    "body": "We created an index on lower(email) but the query WHERE email ILIKE $1 is still slow on 3 million users.",
+    "expected": "performance",
+    "escalate": false,
+    "split": "train"
+  },
+  {
+    "id": "cron-key-rotated",
+    "title": "Scheduled job stopped calling our function",
+    "body": "A pg_cron job calls our function every 5 minutes with net.http_post. It stopped running successfully right after we rotated our API keys yesterday.",
+    "expected": "edge_functions",
+    "escalate": false,
+    "split": "test"
+  },
+  {
+    "id": "migration-drift",
+    "title": "db push refuses to run",
+    "body": "supabase db push fails with: Remote migration versions not found in local migrations directory. A teammate made changes in the dashboard SQL editor.",
+    "expected": "schema_migrations",
+    "escalate": false,
+    "split": "train"
+  },
+  {
+    "id": "ipv6-ci",
+    "title": "CI cannot reach database",
+    "body": "Our GitHub Actions job connects to db.<ref>.supabase.co:5432 and fails with connect ENETUNREACH 2a05:d014:...:5432. It works from my laptop.",
+    "expected": "connections_pooling",
+    "escalate": false,
+    "split": "test"
+  },
+  {
+    "id": "vat-invoices",
+    "title": "Add VAT number to invoices",
+    "body": "Our finance team needs our EU VAT number added to the last six invoices for the organization and to future ones.",
+    "expected": "billing_account",
+    "escalate": true,
+    "split": "test"
+  },
+  {
+    "id": "custom-claims",
+    "title": "Custom role claim not seen by policies",
+    "body": "We add a user_role claim with a custom access token hook. The hook runs, but policies that check auth.jwt() ->> 'user_role' still deny access for users who just changed role.",
+    "expected": "auth",
+    "escalate": false,
+    "split": "train"
+  },
+  {
+    "id": "rpc-renamed-param",
+    "title": "rpc call returns 404",
+    "body": "After renaming a parameter of my SQL function, supabase.rpc('get_stats', { org: id }) returns 404: Could not find the function public.get_stats(org) in the schema cache.",
+    "expected": "api_postgrest",
+    "escalate": false,
+    "split": "train"
+  }
+]
