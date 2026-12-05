@@ -4,6 +4,8 @@ Measure and improve a [Mastra](https://mastra.ai) agent with evals, traces and a
 
 Live: https://agent-bench-abeni.vercel.app
 
+![Runs dashboard](docs/screenshot.png)
+
 The agent triages support tickets for a hosted Postgres platform (Postgres, Auth, Storage, Realtime, Edge
 Functions, PostgREST). For each ticket it returns a category, whether to escalate, and a one-line reason.
 
